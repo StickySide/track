@@ -1,10 +1,20 @@
+use clap::{Parser, Subcommand};
 use std::fs;
-use std::{
-    env::{self, Args},
-    process,
-};
-use track;
+use std::process;
 use track::Habits;
+
+#[derive(Parser)]
+struct Cli {
+    #[command(subcommand)]
+    command: Option<Commands>,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    Add { habit: String },
+    Remove { habit: String },
+    Complete { habit: String },
+}
 
 fn main() {
     if let Err(e) = run() {
@@ -14,7 +24,7 @@ fn main() {
 }
 
 fn run() -> Result<(), track::Error> {
-    let args = env::args();
+    let cli = Cli::parse();
     // let mut habits = Habits::new();
 
     // Try to read data
@@ -33,32 +43,18 @@ fn run() -> Result<(), track::Error> {
     };
 
     // Parse args
-    let (arg_1, arg_2) = parse(args);
-
-    // Command line logic
-    if arg_1.is_none() {
-        habits.list()
-    } else if arg_2.is_none() {
-        return Err(track::Error::NoSecondArgument);
-    } else {
-        let param = arg_2.unwrap();
-        match arg_1 {
-            Some(x) => match x.as_str() {
-                "add" => habits.add(param),
-                "remove" => habits.remove(param)?,
-                "complete" => habits.complete(param)?,
-                _ => return Err(track::Error::UnknownArgument(x)),
-            },
-            None => return Err(track::Error::NoArguments),
-        }
+    match cli.command {
+        Some(Commands::Add { habit }) => habits.add(habit),
+        Some(Commands::Remove { habit }) => habits.remove(habit)?,
+        Some(Commands::Complete { habit }) => habits.complete(habit)?,
+        None => {}
     }
+
+    habits.list();
+
     // Serialize and save data
     let serialized_data = serde_json::to_string(&habits)?;
     fs::write("data.json", &serialized_data)?;
 
     Ok(())
-}
-
-fn parse(mut args: Args) -> (Option<String>, Option<String>) {
-    return (args.nth(1), args.next());
 }

@@ -1,6 +1,6 @@
 use core::fmt;
 
-use chrono::{DateTime, Local};
+use chrono::{Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 pub enum Error {
@@ -40,7 +40,7 @@ impl From<std::io::Error> for Error {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Habit {
     pub name: String,
-    pub completed_date: Option<DateTime<Local>>,
+    pub completed_date: Option<NaiveDate>,
 }
 
 impl Habit {
@@ -51,8 +51,8 @@ impl Habit {
         }
     }
 
-    pub fn complete(&mut self) -> () {
-        let current_date = Local::now();
+    pub fn complete(&mut self) {
+        let current_date = Local::now().date_naive();
         match self.completed_date {
             Some(completed_date) => {
                 if current_date > completed_date {
@@ -74,13 +74,17 @@ impl Habits {
         Habits { habits: Vec::new() }
     }
 
-    pub fn list(&self) -> () {
-        for habit in &self.habits {
-            let completed = match habit.completed_date {
-                Some(x) => x.to_string(),
-                None => "Never".to_string(),
-            };
-            println!("{} Completed: {}", habit.name, completed);
+    pub fn list(&self) {
+        if self.habits.len() == 0 {
+            println!("No habits logged")
+        } else {
+            for habit in &self.habits {
+                let completed = match habit.completed_date {
+                    Some(x) => x.to_string(),
+                    None => "Never".to_string(),
+                };
+                println!("{} Completed: {}", habit.name, completed);
+            }
         }
     }
 
@@ -89,7 +93,11 @@ impl Habits {
     }
 
     pub fn remove(&mut self, name: String) -> Result<(), Error> {
-        if let Some(i) = self.habits.iter().position(|x| x.name == name) {
+        if let Some(i) = self
+            .habits
+            .iter()
+            .position(|x| x.name.to_ascii_lowercase() == name.to_ascii_lowercase())
+        {
             self.habits.remove(i);
             Ok(())
         } else {
@@ -98,11 +106,21 @@ impl Habits {
     }
 
     pub fn complete(&mut self, name: String) -> Result<(), Error> {
-        if let Some(habit) = self.habits.iter_mut().find(|x| x.name == name) {
+        if let Some(habit) = self
+            .habits
+            .iter_mut()
+            .find(|x| x.name.to_ascii_lowercase() == name.to_ascii_lowercase())
+        {
             habit.complete();
             Ok(())
         } else {
             Err(Error::UnableToFindHabit(name))
         }
+    }
+}
+
+impl Default for Habits {
+    fn default() -> Self {
+        Self::new()
     }
 }
