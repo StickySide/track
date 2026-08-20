@@ -3,7 +3,8 @@ use core::fmt;
 use chrono::{Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-pub enum Error {
+#[derive(Debug)]
+pub enum TrackError {
     NoArguments,
     NoSecondArgument,
     JsonSerde(serde_json::Error),
@@ -12,30 +13,32 @@ pub enum Error {
     IOError(std::io::Error),
 }
 
-impl std::fmt::Display for Error {
+impl std::fmt::Display for TrackError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::NoArguments => write!(f, "No arguments"),
-            Error::NoSecondArgument => write!(f, "No second argument"),
-            Error::JsonSerde(err) => write!(f, "Serializer error: {err}"),
-            Error::UnknownArgument(arg) => write!(f, "Unknown argument: {arg}"),
-            Error::UnableToFindHabit(habit) => write!(f, "Unable to find habit: {habit}"),
-            Error::IOError(err) => write!(f, "IO Error: {err}"),
+            TrackError::NoSecondArgument => write!(f, "No second argument"),
+            TrackError::NoArguments => write!(f, "No arguments"),
+            TrackError::JsonSerde(err) => write!(f, "Serializer error: {err}"),
+            TrackError::UnknownArgument(arg) => write!(f, "Unknown argument: {arg}"),
+            TrackError::UnableToFindHabit(habit) => write!(f, "Unable to find habit: {habit}"),
+            TrackError::IOError(err) => write!(f, "IO Error: {err}"),
         }
     }
 }
 
-impl From<serde_json::Error> for Error {
-    fn from(err: serde_json::Error) -> Self {
-        Error::JsonSerde(err)
-    }
-}
+// impl From<serde_json::Error> for TrackError {
+//     fn from(err: serde_json::Error) -> Self {
+//         TrackError::JsonSerde(err)
+//     }
+// }
 
-impl From<std::io::Error> for Error {
-    fn from(err: std::io::Error) -> Self {
-        Error::IOError(err)
-    }
-}
+// impl From<std::io::Error> for TrackError {
+//     fn from(err: std::io::Error) -> Self {
+//         TrackError::IOError(err)
+//     }
+// }
+
+impl std::error::Error for TrackError {}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Habit {
@@ -92,7 +95,7 @@ impl Habits {
         self.habits.push(Habit::new(name))
     }
 
-    pub fn remove(&mut self, name: String) -> Result<(), Error> {
+    pub fn remove(&mut self, name: String) -> Result<(), TrackError> {
         if let Some(i) = self
             .habits
             .iter()
@@ -101,11 +104,11 @@ impl Habits {
             self.habits.remove(i);
             Ok(())
         } else {
-            Err(Error::UnableToFindHabit(name))
+            Err(TrackError::UnableToFindHabit(name))
         }
     }
 
-    pub fn complete(&mut self, name: String) -> Result<(), Error> {
+    pub fn complete(&mut self, name: String) -> Result<(), TrackError> {
         if let Some(habit) = self
             .habits
             .iter_mut()
@@ -114,7 +117,7 @@ impl Habits {
             habit.complete();
             Ok(())
         } else {
-            Err(Error::UnableToFindHabit(name))
+            Err(TrackError::UnableToFindHabit(name))
         }
     }
 }

@@ -1,3 +1,4 @@
+use anyhow::Result;
 use clap::{Parser, Subcommand};
 use std::fs;
 use std::process;
@@ -23,9 +24,8 @@ fn main() {
     }
 }
 
-fn run() -> Result<(), track::Error> {
+fn run() -> Result<()> {
     let cli = Cli::parse();
-    // let mut habits = Habits::new();
 
     // Try to read data
     let data = fs::read_to_string("data.json");
@@ -38,7 +38,7 @@ fn run() -> Result<(), track::Error> {
                 eprintln!("Habits file not found: {error}, creating new file");
                 Habits::new()
             }
-            _ => return Err(track::Error::IOError(error)),
+            _ => return Err(error.into()),
         },
     };
 
