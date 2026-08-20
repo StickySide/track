@@ -1,40 +1,16 @@
-use core::fmt;
+use thiserror::Error;
 
 use chrono::{Local, NaiveDate};
 use serde::{Deserialize, Serialize};
 
-pub enum Error {
-    NoArguments,
-    NoSecondArgument,
-    JsonSerde(serde_json::Error),
-    UnknownArgument(String),
+#[derive(Error, Debug)]
+pub enum TrackError {
+    #[error("Serialization error: {0}")]
+    JsonSerde(#[from] serde_json::Error),
+    #[error("Unable to find habit: {0}")]
     UnableToFindHabit(String),
-    IOError(std::io::Error),
-}
-
-impl std::fmt::Display for Error {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Error::NoArguments => write!(f, "No arguments"),
-            Error::NoSecondArgument => write!(f, "No second argument"),
-            Error::JsonSerde(err) => write!(f, "Serializer error: {err}"),
-            Error::UnknownArgument(arg) => write!(f, "Unknown argument: {arg}"),
-            Error::UnableToFindHabit(habit) => write!(f, "Unable to find habit: {habit}"),
-            Error::IOError(err) => write!(f, "IO Error: {err}"),
-        }
-    }
-}
-
-impl From<serde_json::Error> for Error {
-    fn from(err: serde_json::Error) -> Self {
-        Error::JsonSerde(err)
-    }
-}
-
-impl From<std::io::Error> for Error {
-    fn from(err: std::io::Error) -> Self {
-        Error::IOError(err)
-    }
+    #[error("IO Error: {0}")]
+    IOError(#[from] std::io::Error),
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -92,7 +68,7 @@ impl Habits {
         self.habits.push(Habit::new(name))
     }
 
-    pub fn remove(&mut self, name: String) -> Result<(), Error> {
+    pub fn remove(&mut self, name: String) -> Result<(), TrackError> {
         if let Some(i) = self
             .habits
             .iter()
@@ -101,11 +77,11 @@ impl Habits {
             self.habits.remove(i);
             Ok(())
         } else {
-            Err(Error::UnableToFindHabit(name))
+            Err(TrackError::UnableToFindHabit(name))
         }
     }
 
-    pub fn complete(&mut self, name: String) -> Result<(), Error> {
+    pub fn complete(&mut self, name: String) -> Result<(), TrackError> {
         if let Some(habit) = self
             .habits
             .iter_mut()
@@ -114,7 +90,7 @@ impl Habits {
             habit.complete();
             Ok(())
         } else {
-            Err(Error::UnableToFindHabit(name))
+            Err(TrackError::UnableToFindHabit(name))
         }
     }
 }

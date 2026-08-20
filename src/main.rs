@@ -2,6 +2,7 @@ use clap::{Parser, Subcommand};
 use std::fs;
 use std::process;
 use track::Habits;
+use track::TrackError;
 
 #[derive(Parser)]
 struct Cli {
@@ -23,7 +24,7 @@ fn main() {
     }
 }
 
-fn run() -> Result<(), track::Error> {
+fn run() -> Result<(), TrackError> {
     let cli = Cli::parse();
     // let mut habits = Habits::new();
 
@@ -38,7 +39,7 @@ fn run() -> Result<(), track::Error> {
                 eprintln!("Habits file not found: {error}, creating new file");
                 Habits::new()
             }
-            _ => return Err(track::Error::IOError(error)),
+            _ => return Err(TrackError::IOError(error)),
         },
     };
 
